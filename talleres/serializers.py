@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Taller, formato_clp
+from .models import Taller, Reserva, formato_clp
 
 
 class TallerSerializer(serializers.ModelSerializer):
@@ -18,3 +18,29 @@ class TallerSerializer(serializers.ModelSerializer):
         if valor < 1 or valor > 200:
             raise serializers.ValidationError("Los cupos deben ser entre 1 y 200.")
         return valor
+
+
+class ReservaSerializer(serializers.ModelSerializer):
+    taller = serializers.PrimaryKeyRelatedField(
+        queryset=Taller.objects.filter(activo=True)
+    )
+    taller_nombre = serializers.ReadOnlyField(source="taller.nombre")
+    correo = serializers.EmailField(write_only=True)
+
+    class Meta:
+        model = Reserva
+        fields = ["id", "taller", "taller_nombre", "nombre", "correo",
+                  "cantidad", "creada"]
+
+    def validate_cantidad(self, valor):
+        if valor < 1 or valor > 4:
+            raise serializers.ValidationError("Debe ser entre 1 y 4 cupos.")
+        return valor
+
+    def validate(self, datos):
+        cantidad = datos.get("cantidad", 1)
+        if cantidad > datos["taller"].cupos_disponibles():
+            raise serializers.ValidationError(
+                "No quedan cupos suficientes para este taller."
+            )
+        return datos
