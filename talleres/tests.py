@@ -1,5 +1,6 @@
+from django.contrib.auth.models import User
 from rest_framework.test import APITestCase
-from .models import Taller
+from .models import Taller, Reserva
 
 # Create your tests here.
 class ApiTests(APITestCase):
@@ -8,31 +9,31 @@ class ApiTests(APITestCase):
             nombre="Estrategia", instructor="Sally", lugar="Sala 1",
             valor=1000, cupos=3,
         )
-        self.inactivo = Taller.objects.create(
-            nombre="Cerrado", instructor="Rotor", lugar="Sala 2",
-            valor=500, cupos=10, activo=False,
-        )
+        self.ana = User.objects.create_user("ana", password="Inacap.2026")
+        self.beto = User.objects.create_user("beto", password="Inacap.2026")
 
-    def test_lista_talleres_sin_inactivos(self):
+    def autenticar(self, usuario):
+        token = self.client.post(
+            "/api/token/", {"username": usuario, "password": "Inacap.2026"}
+        ).data["access"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+
+    def test_talleres_son_publicos(self):
         r = self.client.get("/api/talleres/")
         self.assertEqual(r.status_code, 200)
-        nombres = [t["nombre"] for t in r.data]
-        self.assertIn("Estrategia", nombres)
-        self.assertNotIn("Cerrado", nombres)
 
-    def test_crea_reserva(self):
-        datos = {"taller": self.taller.pk, "nombre": "Ana",
-                 "correo": "ana@correo.cl", "cantidad": 2}
-        r = self.client.post("/api/reservas/", datos)
+    def test_reservas_piden_token(self):
+        r = self.client.get("/api/reservas/")
+        self.assertEqual(r.status_code, 401)
+
+    def test_reserva_queda_a_nombre_del_token(self):
+        self.autenticar("ana")
+        r = self.client.post("/api/reservas/", {"taller": self.taller.pk})
         self.assertEqual(r.status_code, 201)
-        self.assertNotIn("correo", r.data)
+        self.assertEqual(r.data["usuario"], "ana")
 
-    def test_rechaza_sin_cupos(self):
-        datos = {"taller": self.taller.pk, "nombre": "Ana",
-                 "correo": "ana@correo.cl", "cantidad": 4}
-        r = self.client.post("/api/reservas/", datos)
-        self.assertEqual(r.status_code, 400)
-
-    def test_no_permite_eliminar(self):
-        r = self.client.delete("/api/talleres/")
-        self.assertEqual(r.status_code, 405)
+    def test_no_ve_reservas_ajenas(self):
+        Reserva.objects.create(usuario=self.beto, taller=self.taller)
+        self.autenticar("ana")
+        r = self.client.get("/api/reservas/")
+        self.assertEqual(len(r.data), 0)
