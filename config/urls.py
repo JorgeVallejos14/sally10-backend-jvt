@@ -6,7 +6,7 @@ from talleres.api import TallerViewSet, ReservaViewSet
 
 router = DefaultRouter()
 router.register("talleres", TallerViewSet)
-router.register("reservas", ReservaViewSet)
+router.register("reservas", ReservaViewSet, basename="reserva")
 
 urlpatterns = [
     path("admin/", admin.site.urls),
