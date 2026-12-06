@@ -5,7 +5,7 @@ from .models import Taller, Reserva, formato_clp
 class ReservaInline(admin.TabularInline):
     model = Reserva
     extra = 0
-    readonly_fields = ("nombre", "correo", "cantidad", "creada")
+    readonly_fields = ("usuario", "cantidad", "creada")
 
 
 @admin.register(Taller)
@@ -28,6 +28,6 @@ class TallerAdmin(admin.ModelAdmin):
 
 @admin.register(Reserva)
 class ReservaAdmin(admin.ModelAdmin):
-    list_display = ("nombre", "correo", "taller", "cantidad", "creada")
+    list_display = ("usuario", "taller", "cantidad", "creada")
     list_filter = ("taller",)
-    search_fields = ("nombre", "correo", "taller__nombre")
+    search_fields = ("usuario__username", "taller__nombre")

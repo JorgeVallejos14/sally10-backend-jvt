@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 
 # Create your models here.
@@ -26,13 +27,16 @@ class Taller(models.Model):
 
 
 class Reserva(models.Model):
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="reservas",
+    )
     taller = models.ForeignKey(
         Taller,
         on_delete=models.CASCADE,
         related_name="reservas",
     )
-    nombre = models.CharField(max_length=120)
-    correo = models.EmailField()
     cantidad = models.PositiveIntegerField(default=1)
     creada = models.DateTimeField(auto_now_add=True)
 
@@ -40,4 +44,4 @@ class Reserva(models.Model):
         ordering = ["-creada"]
 
     def __str__(self):
-        return f"{self.nombre} en {self.taller}"
+        return f"{self.usuario} en {self.taller}"

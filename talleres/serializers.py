@@ -25,11 +25,11 @@ class ReservaSerializer(serializers.ModelSerializer):
         queryset=Taller.objects.filter(activo=True)
     )
     taller_nombre = serializers.ReadOnlyField(source="taller.nombre")
-    correo = serializers.EmailField(write_only=True)
+    usuario = serializers.ReadOnlyField(source="usuario.username")
 
     class Meta:
         model = Reserva
-        fields = ["id", "taller", "taller_nombre", "nombre", "correo",
+        fields = ["id", "usuario", "taller", "taller_nombre",
                   "cantidad", "creada"]
 
     def validate_cantidad(self, valor):
